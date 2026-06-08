@@ -1,0 +1,2624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ContainerCraft — Docker, Kubernetes & Podman from Zero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --bg2: #111827;
+    --bg3: #1a2235;
+    --card: #141c2e;
+    --border: rgba(255,255,255,0.07);
+    --accent-blue: #3b82f6;
+    --accent-teal: #14b8a6;
+    --accent-orange: #f97316;
+    --accent-purple: #a855f7;
+    --accent-green: #22c55e;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 260px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    z-index: 100;
+    padding-bottom: 2rem;
+  }
+
+  .sidebar-logo {
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1rem;
+  }
+
+  .sidebar-logo h1 {
+    font-family: var(--mono);
+    font-size: 1rem;
+    color: var(--accent-teal);
+    letter-spacing: 0.05em;
+  }
+
+  .sidebar-logo p {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .nav-section {
+    padding: 0 0.75rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .nav-section-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.5rem 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .nav-section-label::before {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+  }
+
+  .nav-section-label.docker::before { background: var(--accent-blue); }
+  .nav-section-label.k8s::before { background: var(--accent-orange); }
+  .nav-section-label.podman::before { background: var(--accent-purple); }
+  .nav-section-label.capstone::before { background: var(--accent-green); }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0.45rem 0.75rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13.5px;
+    color: var(--muted);
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .nav-item:hover { background: var(--bg3); color: var(--text); }
+
+  .nav-item.active {
+    background: rgba(59,130,246,0.12);
+    color: var(--accent-blue);
+  }
+
+  .nav-item .num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    min-width: 20px;
+  }
+
+  .nav-item.active .num { color: var(--accent-blue); opacity: 0.7; }
+
+  /* MAIN */
+  .main {
+    margin-left: 260px;
+    min-height: 100vh;
+  }
+
+  /* HERO */
+  .hero {
+    padding: 4rem 3rem 3rem;
+    background: linear-gradient(135deg, rgba(20,184,166,0.04) 0%, rgba(59,130,246,0.04) 50%, rgba(168,85,247,0.04) 100%);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(20,184,166,0.1);
+    border: 1px solid rgba(20,184,166,0.2);
+    border-radius: 100px;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--accent-teal);
+    font-family: var(--mono);
+    margin-bottom: 1.5rem;
+  }
+
+  .hero h1 {
+    font-family: var(--mono);
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 1rem;
+  }
+
+  .hero h1 span.blue { color: var(--accent-blue); }
+  .hero h1 span.teal { color: var(--accent-teal); }
+  .hero h1 span.orange { color: var(--accent-orange); }
+
+  .hero p {
+    font-size: 1.05rem;
+    color: #94a3b8;
+    max-width: 680px;
+    margin-bottom: 2rem;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .hero-stat {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hero-stat .val {
+    font-family: var(--mono);
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+
+  .hero-stat .lbl {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* CONTENT AREA */
+  .content {
+    padding: 2.5rem 3rem;
+    max-width: 900px;
+  }
+
+  /* MODULE PAGES (hidden by default, shown when active) */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* MODULE HEADER */
+  .module-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .module-icon {
+    width: 52px; height: 52px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+
+  .module-tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-bottom: 6px;
+  }
+
+  .module-title {
+    font-family: var(--mono);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 0.5rem;
+  }
+
+  .module-desc {
+    color: #94a3b8;
+    font-size: 0.95rem;
+  }
+
+  /* CONCEPT BOXES */
+  .concept {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .concept h3 {
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .concept h3 .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .concept p {
+    font-size: 0.92rem;
+    color: #94a3b8;
+    line-height: 1.75;
+  }
+
+  .concept ul {
+    list-style: none;
+    margin-top: 0.75rem;
+  }
+
+  .concept ul li {
+    font-size: 0.9rem;
+    color: #94a3b8;
+    padding: 4px 0;
+    padding-left: 1.25rem;
+    position: relative;
+  }
+
+  .concept ul li::before {
+    content: '▸';
+    position: absolute;
+    left: 0;
+    color: var(--accent-blue);
+    font-size: 10px;
+    top: 6px;
+  }
+
+  /* CODE BLOCKS */
+  .code-block {
+    background: #060d1a;
+    border: 1px solid rgba(59,130,246,0.15);
+    border-radius: 8px;
+    margin: 1.25rem 0;
+    overflow: hidden;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 1rem;
+    background: rgba(59,130,246,0.06);
+    border-bottom: 1px solid rgba(59,130,246,0.1);
+  }
+
+  .code-header span {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent-blue);
+    opacity: 0.8;
+  }
+
+  .copy-btn {
+    background: none;
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .copy-btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+
+  .code-block pre {
+    padding: 1.25rem;
+    font-family: var(--mono);
+    font-size: 13px;
+    line-height: 1.8;
+    overflow-x: auto;
+    color: #c9d1d9;
+  }
+
+  .code-block pre .comment { color: #6e7681; }
+  .code-block pre .keyword { color: #ff7b72; }
+  .code-block pre .string { color: #a5d6ff; }
+  .code-block pre .cmd { color: #d2a8ff; }
+  .code-block pre .flag { color: #ffa657; }
+  .code-block pre .output { color: #3fb950; }
+
+  /* PROJECT BOXES */
+  .project-box {
+    background: linear-gradient(135deg, rgba(59,130,246,0.05) 0%, rgba(20,184,166,0.05) 100%);
+    border: 1px solid rgba(59,130,246,0.2);
+    border-radius: 12px;
+    padding: 1.75rem;
+    margin: 2rem 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .project-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent-blue), var(--accent-teal));
+  }
+
+  .project-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(59,130,246,0.15);
+    border: 1px solid rgba(59,130,246,0.25);
+    border-radius: 100px;
+    padding: 3px 10px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent-blue);
+    margin-bottom: 0.75rem;
+  }
+
+  .project-title {
+    font-family: var(--mono);
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  .project-desc {
+    font-size: 0.9rem;
+    color: #94a3b8;
+    margin-bottom: 1rem;
+  }
+
+  .task-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .task-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 0.88rem;
+    color: #94a3b8;
+  }
+
+  .task-list li .check {
+    width: 18px; height: 18px;
+    border-radius: 4px;
+    border: 1.5px solid rgba(59,130,246,0.4);
+    flex-shrink: 0;
+    margin-top: 2px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+  }
+
+  .task-list li .check:hover { border-color: var(--accent-blue); }
+  .task-list li .check.done { background: var(--accent-blue); border-color: var(--accent-blue); color: white; }
+  .task-list li.done-text { text-decoration: line-through; opacity: 0.5; }
+
+  /* DIVIDERS */
+  .section-divider {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin: 2rem 0 1rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* CALLOUT */
+  .callout {
+    border-radius: 8px;
+    padding: 1rem 1.25rem;
+    margin: 1.25rem 0;
+    border-left: 3px solid;
+    font-size: 0.9rem;
+  }
+
+  .callout.info {
+    background: rgba(59,130,246,0.06);
+    border-color: var(--accent-blue);
+    color: #93c5fd;
+  }
+
+  .callout.warn {
+    background: rgba(249,115,22,0.06);
+    border-color: var(--accent-orange);
+    color: #fb923c;
+  }
+
+  .callout.tip {
+    background: rgba(34,197,94,0.06);
+    border-color: var(--accent-green);
+    color: #86efac;
+  }
+
+  .callout strong {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.8rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    font-family: var(--mono);
+  }
+
+  /* COMPARISON TABLE */
+  .cmp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    margin: 1.25rem 0;
+  }
+
+  .cmp-table th {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-align: left;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .cmp-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    color: #94a3b8;
+    vertical-align: top;
+  }
+
+  .cmp-table td:first-child {
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+
+  .cmp-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* PROGRESS TRACKER */
+  .progress-bar-wrap {
+    background: rgba(255,255,255,0.05);
+    border-radius: 100px;
+    height: 4px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 100px;
+    background: linear-gradient(90deg, var(--accent-blue), var(--accent-teal));
+    transition: width 0.5s ease;
+  }
+
+  /* ARCHITECTURE DIAGRAM */
+  .arch-diagram {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem;
+    margin: 1.25rem 0;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 2;
+    color: #94a3b8;
+    overflow-x: auto;
+  }
+
+  .arch-diagram .node-blue { color: var(--accent-blue); }
+  .arch-diagram .node-teal { color: var(--accent-teal); }
+  .arch-diagram .node-orange { color: var(--accent-orange); }
+  .arch-diagram .node-purple { color: var(--accent-purple); }
+  .arch-diagram .node-green { color: var(--accent-green); }
+  .arch-diagram .arrow { color: var(--muted); }
+
+  /* MOBILE TOGGLE */
+  .menu-toggle {
+    display: none;
+    position: fixed;
+    top: 1rem; left: 1rem;
+    z-index: 200;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 18px;
+  }
+
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(-100%); transition: transform 0.3s; }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-left: 0; }
+    .menu-toggle { display: block; }
+    .hero { padding: 4rem 1.5rem 2rem; }
+    .content { padding: 1.5rem; }
+    .hero h1 { font-size: 1.6rem; }
+  }
+
+  /* TAGS */
+  .tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin: 0 2px;
+  }
+
+  .tag.blue { background: rgba(59,130,246,0.15); color: var(--accent-blue); }
+  .tag.teal { background: rgba(20,184,166,0.15); color: var(--accent-teal); }
+  .tag.orange { background: rgba(249,115,22,0.15); color: var(--accent-orange); }
+  .tag.purple { background: rgba(168,85,247,0.15); color: var(--accent-purple); }
+  .tag.green { background: rgba(34,197,94,0.15); color: var(--accent-green); }
+
+  /* CAPSTONE */
+  .capstone-box {
+    background: linear-gradient(135deg, rgba(168,85,247,0.08) 0%, rgba(59,130,246,0.08) 50%, rgba(20,184,166,0.08) 100%);
+    border: 1px solid rgba(168,85,247,0.25);
+    border-radius: 16px;
+    padding: 2rem;
+    margin: 2rem 0;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .capstone-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent-purple), var(--accent-blue), var(--accent-teal));
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+  .inline-cmd {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 4px;
+    padding: 1px 6px;
+    color: #ffa657;
+  }
+
+  h2.section-h {
+    font-family: var(--mono);
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 2rem 0 1rem;
+    color: var(--text);
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1rem 0;
+  }
+
+  @media (max-width: 600px) { .two-col { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<button class="menu-toggle" onclick="toggleMenu()">☰</button>
+
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <h1>ContainerCraft</h1>
+    <p>Docker · Kubernetes · Podman</p>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label">start here</div>
+    <div class="nav-item active" onclick="showPage('home')">
+      <span class="num">00</span> Overview & Roadmap
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label docker">Docker</div>
+    <div class="nav-item" onclick="showPage('d1')"><span class="num">01</span> What is Docker?</div>
+    <div class="nav-item" onclick="showPage('d2')"><span class="num">02</span> Images & Containers</div>
+    <div class="nav-item" onclick="showPage('d3')"><span class="num">03</span> Writing Dockerfiles</div>
+    <div class="nav-item" onclick="showPage('d4')"><span class="num">04</span> Volumes & Networking</div>
+    <div class="nav-item" onclick="showPage('d5')"><span class="num">05</span> Docker Compose</div>
+    <div class="nav-item" onclick="showPage('dp1')"><span class="num">🔨</span> Project 1: Flask App</div>
+    <div class="nav-item" onclick="showPage('dp2')"><span class="num">🔨</span> Project 2: Multi-service</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label k8s">Kubernetes</div>
+    <div class="nav-item" onclick="showPage('k1')"><span class="num">06</span> What is Kubernetes?</div>
+    <div class="nav-item" onclick="showPage('k2')"><span class="num">07</span> Pods & Deployments</div>
+    <div class="nav-item" onclick="showPage('k3')"><span class="num">08</span> Services & Ingress</div>
+    <div class="nav-item" onclick="showPage('k4')"><span class="num">09</span> ConfigMaps & Secrets</div>
+    <div class="nav-item" onclick="showPage('k5')"><span class="num">10</span> Scaling & Rolling Updates</div>
+    <div class="nav-item" onclick="showPage('k6')"><span class="num">11</span> Persistent Storage</div>
+    <div class="nav-item" onclick="showPage('kp1')"><span class="num">🔨</span> Project 3: Deploy to k8s</div>
+    <div class="nav-item" onclick="showPage('kp2')"><span class="num">🔨</span> Project 4: Microservices</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label podman">Podman</div>
+    <div class="nav-item" onclick="showPage('pm1')"><span class="num">12</span> Podman vs Docker</div>
+    <div class="nav-item" onclick="showPage('pm2')"><span class="num">13</span> Rootless Containers</div>
+    <div class="nav-item" onclick="showPage('pmp1')"><span class="num">🔨</span> Project 5: Podman Compose</div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-section-label capstone">Capstone</div>
+    <div class="nav-item" onclick="showPage('cap')"><span class="num">🚀</span> Final Capstone Project</div>
+  </div>
+
+  <div style="padding: 1.5rem; margin-top: 1rem; border-top: 1px solid var(--border);">
+    <div style="font-size: 12px; color: var(--muted); margin-bottom: 8px; font-family: var(--mono);">Your Progress</div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="global-progress" style="width: 0%"></div>
+    </div>
+    <div style="font-size: 11px; color: var(--muted); margin-top: 6px; font-family: var(--mono);" id="progress-label">0 / 14 modules</div>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+
+<!-- HOME PAGE -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <div class="hero-badge">⚡ Zero to Container Engineer</div>
+    <h1>
+      Master <span class="blue">Docker</span>,<br>
+      <span class="orange">Kubernetes</span> &<br>
+      <span class="teal">Podman</span>
+    </h1>
+    <p>No tutorial hell. No hour-long videos. Pure hands-on learning — concepts explained simply, followed immediately by real projects you'll actually understand and build.</p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <span class="val" style="color: var(--accent-blue)">14</span>
+        <span class="lbl">modules</span>
+      </div>
+      <div class="hero-stat">
+        <span class="val" style="color: var(--accent-orange)">5</span>
+        <span class="lbl">projects</span>
+      </div>
+      <div class="hero-stat">
+        <span class="val" style="color: var(--accent-teal)">1</span>
+        <span class="lbl">capstone</span>
+      </div>
+      <div class="hero-stat">
+        <span class="val" style="color: var(--accent-purple)">0</span>
+        <span class="lbl">prerequites</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+    <h2 class="section-h">// WHAT YOU'LL BUILD</h2>
+
+    <div class="two-col">
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-blue)"></span> Docker Projects</h3>
+        <ul>
+          <li>Containerize a Python/Flask web app from scratch</li>
+          <li>Multi-container app with Postgres + Redis + Nginx using Compose</li>
+        </ul>
+      </div>
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-orange)"></span> Kubernetes Projects</h3>
+        <ul>
+          <li>Deploy your Docker app onto a local k8s cluster</li>
+          <li>Full microservices system with auto-scaling and ingress</li>
+        </ul>
+      </div>
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-purple)"></span> Podman Project</h3>
+        <ul>
+          <li>Rebuild the Docker Compose setup rootlessly using Podman</li>
+        </ul>
+      </div>
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-green)"></span> Final Capstone</h3>
+        <ul>
+          <li>Full ML API containerized, deployed on Kubernetes, CI/CD pipeline, monitored with Prometheus</li>
+        </ul>
+      </div>
+    </div>
+
+    <h2 class="section-h">// THE LEARNING PATH</h2>
+
+    <div class="arch-diagram">
+<span class="node-blue">[ Docker Basics ]</span>  <span class="arrow">──▶</span>  <span class="node-blue">[ Dockerfiles ]</span>  <span class="arrow">──▶</span>  <span class="node-blue">[ Compose ]</span>
+        │
+        ▼
+<span class="node-orange">[ Kubernetes Core ]</span>  <span class="arrow">──▶</span>  <span class="node-orange">[ Deployments ]</span>  <span class="arrow">──▶</span>  <span class="node-orange">[ Scaling ]</span>
+        │
+        ▼
+<span class="node-purple">[ Podman Alternative ]</span>
+        │
+        ▼
+<span class="node-green">[ Capstone: ML API + k8s + CI/CD + Monitoring ]</span>
+    </div>
+
+    <h2 class="section-h">// TOOLS YOU'LL INSTALL</h2>
+
+    <table class="cmp-table">
+      <thead><tr><th>Tool</th><th>Purpose</th><th>Install</th></tr></thead>
+      <tbody>
+        <tr><td>Docker Desktop</td><td>Run containers locally (includes Docker Engine)</td><td><code style="color:#ffa657;font-size:11px">docs.docker.com/get-docker</code></td></tr>
+        <tr><td>kubectl</td><td>CLI to talk to Kubernetes clusters</td><td><code style="color:#ffa657;font-size:11px">kubernetes.io/docs/tasks/tools</code></td></tr>
+        <tr><td>minikube</td><td>Run a local Kubernetes cluster on your laptop</td><td><code style="color:#ffa657;font-size:11px">minikube.sigs.k8s.io</code></td></tr>
+        <tr><td>Podman</td><td>Daemonless, rootless Docker alternative</td><td><code style="color:#ffa657;font-size:11px">podman.io/getting-started</code></td></tr>
+        <tr><td>VS Code</td><td>Editor with Docker + Kubernetes extensions</td><td><code style="color:#ffa657;font-size:11px">code.visualstudio.com</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout tip">
+      <strong>💡 tip</strong>
+      Start with Docker Desktop — it bundles Docker Engine, Docker Compose, AND a built-in Kubernetes cluster you can enable in settings. One install, everything covered.
+    </div>
+
+    <div style="margin-top:2rem; text-align: center;">
+      <button onclick="showPage('d1')" style="background: var(--accent-blue); color: white; border: none; padding: 12px 28px; border-radius: 8px; font-family: var(--mono); font-size: 13px; cursor: pointer; letter-spacing: 0.05em;">
+        START MODULE 01 →
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== DOCKER MODULES ===================== -->
+
+<!-- MODULE D1: What is Docker -->
+<div class="page" id="page-d1">
+  <div class="content">
+    <div class="module-header">
+      <div class="module-icon" style="background:rgba(59,130,246,0.1)">🐳</div>
+      <div>
+        <div class="module-tag" style="background:rgba(59,130,246,0.15);color:var(--accent-blue)">DOCKER · MODULE 01</div>
+        <div class="module-title">What is Docker?</div>
+        <div class="module-desc">Why containers exist, how they differ from VMs, and the core mental model you need before touching any command.</div>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <strong>🎯 goal</strong>
+      By the end of this module you'll understand WHY Docker was invented, what a container actually is, and the difference between an image and a container.
+    </div>
+
+    <h2 class="section-h">// THE PROBLEM DOCKER SOLVES</h2>
+
+    <div class="concept">
+      <h3><span class="dot" style="background:var(--accent-orange)"></span> "It works on my machine"</h3>
+      <p>Before containers, you'd write code that runs fine on your laptop (Python 3.11, specific libraries, Ubuntu) but crashes on a teammate's Windows machine or a production Linux server. The environments were always different. Docker fixes this by packaging your app AND its environment together.</p>
+    </div>
+
+    <div class="concept">
+      <h3><span class="dot" style="background:var(--accent-blue)"></span> VMs vs Containers — the key difference</h3>
+      <p>Virtual Machines (VMs) virtualize an entire computer including the OS kernel — heavy, slow to start, GBs of storage. Containers share the host OS kernel — they just isolate the filesystem, processes, and network. A container starts in milliseconds and is megabytes, not gigabytes.</p>
+      <ul>
+        <li>VM: Full OS + App = 2–10 GB, boots in 30–60 seconds</li>
+        <li>Container: App + dependencies only = 50–500 MB, starts in &lt; 1 second</li>
+      </ul>
+    </div>
+
+    <div class="arch-diagram">
+┌─────────────────────────────────┐    ┌──────────────────────────────┐
+│          VIRTUAL MACHINE         │    │          CONTAINER            │
+├────────────┬────────────────────┤    ├──────────┬──────────┬────────┤
+│  App A     │  App B             │    │  App A   │  App B   │ App C  │
+├────────────┴────────────────────┤    ├──────────┴──────────┴────────┤
+│  Guest OS  │  Guest OS          │    │      <span class="node-teal">Docker Engine</span>           │
+├─────────────────────────────────┤    ├──────────────────────────────┤
+│           <span class="node-orange">Hypervisor</span>           │    │        <span class="node-blue">Host OS / Kernel</span>      │
+├─────────────────────────────────┤    ├──────────────────────────────┤
+│          Host Hardware          │    │       Host Hardware          │
+└─────────────────────────────────┘    └──────────────────────────────┘
+    </div>
+
+    <h2 class="section-h">// CORE CONCEPT: IMAGE vs CONTAINER</h2>
+
+    <div class="two-col">
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-blue)"></span> Image</h3>
+        <p>A read-only blueprint. Think of it like a recipe or a class in OOP. It contains the OS layer, runtime (Python/Node), your code, and config. You build an image once, share it anywhere.</p>
+      </div>
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-teal)"></span> Container</h3>
+        <p>A running instance of an image. Like an object created from a class. You can run 10 containers from the same image simultaneously. Each is isolated — they don't interfere.</p>
+      </div>
+    </div>
+
+    <div class="callout tip">
+      <strong>🧠 mental model</strong>
+      Image = class definition. Container = object (instance). You can create many containers from one image, just like many objects from one class.
+    </div>
+
+    <h2 class="section-h">// YOUR FIRST DOCKER COMMANDS</h2>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Verify Docker is installed</span>
+docker --version
+
+<span class="comment"># Pull the official Python image from Docker Hub</span>
+docker pull python:3.11-slim
+
+<span class="comment"># Run a container interactively (-it = interactive terminal)</span>
+<span class="comment"># --rm = delete container when you exit</span>
+docker run <span class="flag">-it --rm</span> python:3.11-slim bash
+
+<span class="comment"># Inside the container, you're now in a Linux shell</span>
+<span class="comment"># Try: python3 --version, ls, pwd</span>
+<span class="comment"># Type exit to leave</span>
+
+<span class="comment"># List running containers</span>
+docker ps
+
+<span class="comment"># List ALL containers (including stopped ones)</span>
+docker ps -a
+
+<span class="comment"># List all images on your machine</span>
+docker images</pre>
+    </div>
+
+    <div class="callout warn">
+      <strong>⚠️ common gotcha</strong>
+      When you exit a container, it stops — but it still exists unless you used --rm. Run docker ps -a to see stopped containers. They take up space, so clean them up with docker rm &lt;container_id&gt;.
+    </div>
+
+    <div class="callout info">
+      <strong>📦 docker hub</strong>
+      hub.docker.com is the official registry — like npm for packages but for container images. python:3.11-slim, nginx:latest, postgres:16 are all pre-built images you can pull for free.
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('home')" style="background:transparent; color:var(--muted); border:1px solid var(--border); padding:10px 20px; border-radius:8px; font-family:var(--mono); font-size:12px; cursor:pointer;">← Back</button>
+      <button onclick="showPage('d2')" style="background:var(--accent-blue); color:white; border:none; padding:10px 20px; border-radius:8px; font-family:var(--mono); font-size:12px; cursor:pointer;">Next: Images & Containers →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE D2: Images & Containers -->
+<div class="page" id="page-d2">
+  <div class="content">
+    <div class="module-header">
+      <div class="module-icon" style="background:rgba(59,130,246,0.1)">📦</div>
+      <div>
+        <div class="module-tag" style="background:rgba(59,130,246,0.15);color:var(--accent-blue)">DOCKER · MODULE 02</div>
+        <div class="module-title">Images & Containers Deep Dive</div>
+        <div class="module-desc">Layers, tags, registries, and all the container lifecycle commands you'll use every day.</div>
+      </div>
+    </div>
+
+    <h2 class="section-h">// IMAGE LAYERS — HOW DOCKER IS SO FAST</h2>
+
+    <div class="concept">
+      <h3><span class="dot" style="background:var(--accent-blue)"></span> Layered Filesystem</h3>
+      <p>Every Docker image is made of layers stacked on top of each other. Each instruction in a Dockerfile creates a new layer. Layers are cached — if you rebuild and only your app code changed, Docker reuses all unchanged layers. This is why rebuilds are so fast.</p>
+    </div>
+
+    <div class="arch-diagram">
+<span class="node-blue">Layer 4: COPY app.py /app/</span>           ← your code (tiny, always changes)
+<span class="node-blue">Layer 3: RUN pip install -r requirements.txt</span> ← dependencies (cached)
+<span class="node-blue">Layer 2: RUN apt-get update && apt-get install curl</span>
+<span class="node-blue">Layer 1: FROM python:3.11-slim</span>          ← base OS layer (cached from Hub)
+    </div>
+
+    <h2 class="section-h">// IMAGE TAGS & REGISTRIES</h2>
+
+    <div class="concept">
+      <h3><span class="dot" style="background:var(--accent-teal)"></span> Understanding image names</h3>
+      <p>An image name follows this pattern: <span class="inline-cmd">registry/username/image:tag</span></p>
+      <ul>
+        <li><span class="inline-cmd">python:3.11-slim</span> → official Docker Hub image, tag 3.11-slim</li>
+        <li><span class="inline-cmd">myuser/myapp:v1.0</span> → your image on Docker Hub</li>
+        <li><span class="inline-cmd">ghcr.io/org/app:latest</span> → GitHub Container Registry</li>
+        <li><span class="inline-cmd">:latest</span> → default tag if you don't specify one (avoid in production!)</li>
+      </ul>
+    </div>
+
+    <h2 class="section-h">// CONTAINER LIFECYCLE</h2>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash — complete container lifecycle</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Run a named, detached container (in background with -d)</span>
+docker run <span class="flag">-d --name</span> my-nginx <span class="flag">-p</span> 8080:80 nginx:latest
+
+<span class="comment"># -p 8080:80 = map port 8080 on YOUR machine → port 80 in the container</span>
+<span class="comment"># Open browser: http://localhost:8080 — you'll see the Nginx welcome page</span>
+
+<span class="comment"># See logs from a running container</span>
+docker logs my-nginx
+docker logs <span class="flag">-f</span> my-nginx    <span class="comment"># -f = follow (live stream)</span>
+
+<span class="comment"># Run a command INSIDE a running container</span>
+docker exec <span class="flag">-it</span> my-nginx bash
+
+<span class="comment"># Stop a running container (graceful)</span>
+docker stop my-nginx
+
+<span class="comment"># Start it again</span>
+docker start my-nginx
+
+<span class="comment"># Remove a container (must be stopped first)</span>
+docker rm my-nginx
+
+<span class="comment"># Force remove a running container</span>
+docker rm <span class="flag">-f</span> my-nginx
+
+<span class="comment"># Remove an image</span>
+docker rmi nginx:latest
+
+<span class="comment"># Nuclear option: clean up EVERYTHING unused</span>
+docker system prune <span class="flag">-a</span></pre>
+    </div>
+
+    <h2 class="section-h">// INSPECTING CONTAINERS</h2>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Detailed JSON info about a container</span>
+docker inspect my-nginx
+
+<span class="comment"># Resource usage (CPU, memory, network)</span>
+docker stats
+
+<span class="comment"># See all port mappings</span>
+docker port my-nginx
+
+<span class="comment"># Copy files between host and container</span>
+docker cp my-nginx:/etc/nginx/nginx.conf ./nginx.conf
+docker cp ./myfile.txt my-nginx:/tmp/</pre>
+    </div>
+
+    <div class="callout tip">
+      <strong>💡 pro tip</strong>
+      docker exec -it &lt;name&gt; bash is your best debugging tool. If bash doesn't work, try sh — some minimal images don't have bash installed.
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('d1')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Module 01</button>
+      <button onclick="showPage('d3')" style="background:var(--accent-blue);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">Next: Dockerfiles →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE D3: Dockerfiles -->
+<div class="page" id="page-d3">
+  <div class="content">
+    <div class="module-header">
+      <div class="module-icon" style="background:rgba(59,130,246,0.1)">📝</div>
+      <div>
+        <div class="module-tag" style="background:rgba(59,130,246,0.15);color:var(--accent-blue)">DOCKER · MODULE 03</div>
+        <div class="module-title">Writing Dockerfiles</div>
+        <div class="module-desc">Build your own images. Every instruction, best practices, and multi-stage builds.</div>
+      </div>
+    </div>
+
+    <h2 class="section-h">// DOCKERFILE INSTRUCTIONS</h2>
+
+    <div class="concept">
+      <h3><span class="dot" style="background:var(--accent-blue)"></span> Every instruction you need</h3>
+      <ul>
+        <li><span class="inline-cmd">FROM</span> — base image to start from (always first)</li>
+        <li><span class="inline-cmd">WORKDIR</span> — set the working directory inside the container</li>
+        <li><span class="inline-cmd">COPY</span> — copy files from host into the image</li>
+        <li><span class="inline-cmd">ADD</span> — like COPY but can extract tarballs (prefer COPY for clarity)</li>
+        <li><span class="inline-cmd">RUN</span> — execute a shell command during build (installs packages etc)</li>
+        <li><span class="inline-cmd">ENV</span> — set environment variables</li>
+        <li><span class="inline-cmd">EXPOSE</span> — document which port the app uses (informational only)</li>
+        <li><span class="inline-cmd">CMD</span> — default command to run when container starts</li>
+        <li><span class="inline-cmd">ENTRYPOINT</span> — like CMD but harder to override (use for executables)</li>
+        <li><span class="inline-cmd">ARG</span> — build-time variable (passed during docker build)</li>
+        <li><span class="inline-cmd">USER</span> — switch to a non-root user (security best practice)</li>
+      </ul>
+    </div>
+
+    <h2 class="section-h">// A REAL PYTHON DOCKERFILE</h2>
+
+    <div class="code-block">
+      <div class="code-header"><span>Dockerfile</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Use a specific version tag, not :latest</span>
+<span class="keyword">FROM</span> python:3.11-slim
+
+<span class="comment"># Set working directory inside the container</span>
+<span class="keyword">WORKDIR</span> /app
+
+<span class="comment"># Copy requirements FIRST (better layer caching)</span>
+<span class="comment"># If requirements.txt hasn't changed, this layer is cached</span>
+<span class="keyword">COPY</span> requirements.txt .
+
+<span class="comment"># Install dependencies</span>
+<span class="keyword">RUN</span> pip install --no-cache-dir -r requirements.txt
+
+<span class="comment"># Now copy your actual app code</span>
+<span class="keyword">COPY</span> . .
+
+<span class="comment"># Set environment variables</span>
+<span class="keyword">ENV</span> FLASK_ENV=production
+<span class="keyword">ENV</span> PORT=5000
+
+<span class="comment"># Document the port</span>
+<span class="keyword">EXPOSE</span> 5000
+
+<span class="comment"># Don't run as root</span>
+<span class="keyword">RUN</span> adduser --disabled-password appuser
+<span class="keyword">USER</span> appuser
+
+<span class="comment"># Command to run when container starts</span>
+<span class="keyword">CMD</span> [<span class="string">"python"</span>, <span class="string">"app.py"</span>]</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash — build & run your image</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Build image from Dockerfile in current directory</span>
+<span class="comment"># -t = tag (name:version)</span>
+docker build <span class="flag">-t</span> my-flask-app:v1.0 .
+
+<span class="comment"># Run it</span>
+docker run <span class="flag">-d -p</span> 5000:5000 <span class="flag">--name</span> flask-container my-flask-app:v1.0
+
+<span class="comment"># Build with build args</span>
+docker build <span class="flag">--build-arg</span> API_KEY=secret <span class="flag">-t</span> my-app .
+
+<span class="comment"># View the image layers</span>
+docker history my-flask-app:v1.0</pre>
+    </div>
+
+    <h2 class="section-h">// MULTI-STAGE BUILDS — SMALLER IMAGES</h2>
+
+    <div class="concept">
+      <h3><span class="dot" style="background:var(--accent-teal)"></span> Why multi-stage?</h3>
+      <p>Build tools, compilers, and test dependencies shouldn't end up in your production image. Multi-stage builds let you build in a fat image, then copy only the output into a minimal final image.</p>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>Dockerfile — multi-stage (Go example)</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Stage 1: Build</span>
+<span class="keyword">FROM</span> golang:1.21 <span class="keyword">AS</span> builder
+<span class="keyword">WORKDIR</span> /src
+<span class="keyword">COPY</span> . .
+<span class="keyword">RUN</span> go build -o myapp .
+
+<span class="comment"># Stage 2: Final image — only 13MB!</span>
+<span class="keyword">FROM</span> scratch
+<span class="keyword">COPY</span> --from=builder /src/myapp /myapp
+<span class="keyword">CMD</span> [<span class="string">"/myapp"</span>]</pre>
+    </div>
+
+    <h2 class="section-h">// .DOCKERIGNORE</h2>
+
+    <div class="code-block">
+      <div class="code-header"><span>.dockerignore</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Like .gitignore — prevents these from being sent to Docker build context</span>
+__pycache__/
+*.pyc
+.env
+.git/
+node_modules/
+*.log
+.DS_Store</pre>
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('d2')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Module 02</button>
+      <button onclick="showPage('d4')" style="background:var(--accent-blue);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">Next: Volumes & Networking →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE D4: Volumes & Networking -->
+<div class="page" id="page-d4">
+  <div class="content">
+    <div class="module-header">
+      <div class="module-icon" style="background:rgba(59,130,246,0.1)">🔗</div>
+      <div>
+        <div class="module-tag" style="background:rgba(59,130,246,0.15);color:var(--accent-blue)">DOCKER · MODULE 04</div>
+        <div class="module-title">Volumes & Networking</div>
+        <div class="module-desc">Make data persist after containers die, and get containers talking to each other.</div>
+      </div>
+    </div>
+
+    <h2 class="section-h">// WHY VOLUMES? CONTAINERS ARE EPHEMERAL</h2>
+
+    <div class="concept">
+      <h3><span class="dot" style="background:var(--accent-orange)"></span> The problem: containers lose data when removed</h3>
+      <p>By default, any data written inside a container is GONE when the container is removed. If your database container is deleted, all your data is gone. Volumes solve this by storing data outside the container on your host machine.</p>
+    </div>
+
+    <div class="two-col">
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-blue)"></span> Named Volumes</h3>
+        <p>Docker manages the storage location. Best for databases — you don't need to know the exact path.</p>
+      </div>
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-teal)"></span> Bind Mounts</h3>
+        <p>You specify an exact path on your host. Best for development — live-reload your code without rebuilding.</p>
+      </div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash — volumes</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Create a named volume</span>
+docker volume create postgres-data
+
+<span class="comment"># Run postgres with the volume mounted at /var/lib/postgresql/data</span>
+docker run <span class="flag">-d</span> \
+  <span class="flag">--name</span> my-postgres \
+  <span class="flag">-e</span> POSTGRES_PASSWORD=secret \
+  <span class="flag">-v</span> postgres-data:/var/lib/postgresql/data \
+  postgres:16
+
+<span class="comment"># Bind mount: current dir → /app in container (live reload dev)</span>
+docker run <span class="flag">-d -p</span> 5000:5000 \
+  <span class="flag">-v</span> $(pwd):/app \
+  my-flask-app:v1.0
+
+<span class="comment"># List volumes</span>
+docker volume ls
+
+<span class="comment"># Inspect a volume (see where data actually lives on host)</span>
+docker volume inspect postgres-data</pre>
+    </div>
+
+    <h2 class="section-h">// DOCKER NETWORKING</h2>
+
+    <div class="concept">
+      <h3><span class="dot" style="background:var(--accent-blue)"></span> Three network types</h3>
+      <ul>
+        <li><span class="inline-cmd">bridge</span> — default. Containers get private IPs, can talk to each other by container name on a custom bridge network</li>
+        <li><span class="inline-cmd">host</span> — container shares the host's network stack (Linux only). No isolation, faster.</li>
+        <li><span class="inline-cmd">none</span> — no networking at all. Maximum isolation.</li>
+      </ul>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash — custom networks</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Create a custom bridge network</span>
+docker network create my-app-network
+
+<span class="comment"># Run postgres on the network</span>
+docker run <span class="flag">-d --name</span> postgres <span class="flag">--network</span> my-app-network \
+  <span class="flag">-e</span> POSTGRES_DB=mydb \
+  <span class="flag">-e</span> POSTGRES_PASSWORD=secret \
+  postgres:16
+
+<span class="comment"># Run flask app on SAME network — it can reach postgres by name!</span>
+docker run <span class="flag">-d --name</span> webapp <span class="flag">--network</span> my-app-network \
+  <span class="flag">-p</span> 5000:5000 \
+  <span class="flag">-e</span> DATABASE_URL=postgresql://postgres:secret@postgres/mydb \
+  my-flask-app:v1.0
+
+<span class="comment"># From webapp container, 'postgres' resolves to postgres container's IP</span>
+<span class="comment"># This is Docker's built-in DNS!</span>
+
+<span class="comment"># List all networks</span>
+docker network ls</pre>
+    </div>
+
+    <div class="callout tip">
+      <strong>💡 key insight</strong>
+      On a custom network, containers can reference each other by container NAME — Docker has built-in DNS. That's why your Flask app can connect to host "postgres" and it just works.
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('d3')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Module 03</button>
+      <button onclick="showPage('d5')" style="background:var(--accent-blue);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">Next: Docker Compose →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE D5: Docker Compose -->
+<div class="page" id="page-d5">
+  <div class="content">
+    <div class="module-header">
+      <div class="module-icon" style="background:rgba(59,130,246,0.1)">🧩</div>
+      <div>
+        <div class="module-tag" style="background:rgba(59,130,246,0.15);color:var(--accent-blue)">DOCKER · MODULE 05</div>
+        <div class="module-title">Docker Compose</div>
+        <div class="module-desc">Define multi-container apps in a single YAML file. One command to spin everything up.</div>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <strong>📌 what is compose?</strong>
+      Instead of running 5 docker run commands with tons of flags, Docker Compose lets you define all your services in one docker-compose.yml file. docker compose up and everything starts together, networked correctly.
+    </div>
+
+    <h2 class="section-h">// THE COMPOSE FILE</h2>
+
+    <div class="code-block">
+      <div class="code-header"><span>docker-compose.yml — flask + postgres + redis</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="string">version: '3.9'</span>
+
+<span class="keyword">services:</span>
+
+  <span class="comment"># Your Flask web app</span>
+  <span class="cmd">web:</span>
+    build: .                     <span class="comment"># Build from Dockerfile in current dir</span>
+    ports:
+      - <span class="string">"5000:5000"</span>
+    environment:
+      - DATABASE_URL=postgresql://admin:secret@db/mydb
+      - REDIS_URL=redis://cache:6379
+    depends_on:
+      db:
+        condition: service_healthy  <span class="comment"># Wait until postgres is ready</span>
+      cache:
+        condition: service_started
+    volumes:
+      - .:/app                   <span class="comment"># Bind mount for dev (live reload)</span>
+
+  <span class="comment"># PostgreSQL database</span>
+  <span class="cmd">db:</span>
+    image: postgres:16
+    environment:
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=secret
+      - POSTGRES_DB=mydb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: [<span class="string">"CMD"</span>, <span class="string">"pg_isready"</span>, <span class="string">"-U"</span>, <span class="string">"admin"</span>]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  <span class="comment"># Redis cache</span>
+  <span class="cmd">cache:</span>
+    image: redis:7-alpine
+
+  <span class="comment"># Nginx reverse proxy</span>
+  <span class="cmd">nginx:</span>
+    image: nginx:alpine
+    ports:
+      - <span class="string">"80:80"</span>
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - web
+
+<span class="keyword">volumes:</span>
+  pgdata:          <span class="comment"># Named volume — data persists between restarts</span></pre>
+    </div>
+
+    <h2 class="section-h">// COMPOSE COMMANDS</h2>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Start all services (detached)</span>
+docker compose up <span class="flag">-d</span>
+
+<span class="comment"># Build images AND start (use when you change Dockerfile)</span>
+docker compose up <span class="flag">-d --build</span>
+
+<span class="comment"># View logs for all services (or one service)</span>
+docker compose logs <span class="flag">-f</span>
+docker compose logs <span class="flag">-f</span> web
+
+<span class="comment"># Run a one-off command in a service container</span>
+docker compose exec web bash
+docker compose exec db psql -U admin mydb
+
+<span class="comment"># Stop all services (keeps containers & volumes)</span>
+docker compose stop
+
+<span class="comment"># Stop AND remove containers (keeps volumes)</span>
+docker compose down
+
+<span class="comment"># Stop, remove containers AND volumes (nuclear!)</span>
+docker compose down <span class="flag">-v</span>
+
+<span class="comment"># Scale a service to N replicas</span>
+docker compose up <span class="flag">--scale</span> web=3</pre>
+    </div>
+
+    <div class="callout tip">
+      <strong>💡 override files</strong>
+      Use docker-compose.yml for base config and docker-compose.override.yml for dev-specific settings (like bind mounts). In production you'd use docker-compose.prod.yml. Compose automatically merges them.
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('d4')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Module 04</button>
+      <button onclick="showPage('dp1')" style="background:var(--accent-blue);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">Project 1: Flask App →</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROJECT 1 -->
+<div class="page" id="page-dp1">
+  <div class="content">
+    <div class="project-box">
+      <div class="project-badge">🔨 DOCKER PROJECT 1</div>
+      <div class="project-title">Containerize a Python Flask App</div>
+      <div class="project-desc">Build a simple Flask REST API from scratch, write a Dockerfile, build the image, and run it as a container with proper port mapping and environment variables.</div>
+
+      <div class="section-divider">WHAT YOU'LL BUILD</div>
+      <p style="font-size:0.9rem;color:#94a3b8;margin-bottom:1rem;">A Flask API with a /health, /api/hello, and /api/echo endpoint. Containerized with a production-ready Dockerfile. Push it to Docker Hub.</p>
+
+      <div class="section-divider">TASKS</div>
+      <ul class="task-list" id="proj1-tasks">
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Set up project: create app.py and requirements.txt</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Write the Flask app with 3 endpoints (health, hello, echo)</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Write a Dockerfile using python:3.11-slim base</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Create a .dockerignore file</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Build the image with docker build -t flask-api:v1.0 .</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Run container and test all 3 endpoints with curl</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Create a Docker Hub account, tag & push your image</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Pull your image on a different terminal and run it (simulate "other machine")</span></li>
+      </ul>
+    </div>
+
+    <h2 class="section-h">// STARTER CODE</h2>
+
+    <div class="code-block">
+      <div class="code-header"><span>app.py</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="keyword">from</span> flask <span class="keyword">import</span> Flask, request, jsonify
+<span class="keyword">import</span> os
+
+app = Flask(__name__)
+
+@app.route(<span class="string">'/health'</span>)
+<span class="keyword">def</span> health():
+    <span class="keyword">return</span> jsonify({<span class="string">'status'</span>: <span class="string">'ok'</span>, <span class="string">'version'</span>: <span class="string">'1.0'</span>})
+
+@app.route(<span class="string">'/api/hello'</span>)
+<span class="keyword">def</span> hello():
+    name = os.environ.get(<span class="string">'YOUR_NAME'</span>, <span class="string">'World'</span>)
+    <span class="keyword">return</span> jsonify({<span class="string">'message'</span>: f<span class="string">'Hello, {name}!'</span>})
+
+@app.route(<span class="string">'/api/echo'</span>, methods=[<span class="string">'POST'</span>])
+<span class="keyword">def</span> echo():
+    data = request.get_json()
+    <span class="keyword">return</span> jsonify({<span class="string">'you_sent'</span>: data})
+
+<span class="keyword">if</span> __name__ == <span class="string">'__main__'</span>:
+    port = int(os.environ.get(<span class="string">'PORT'</span>, 5000))
+    app.run(host=<span class="string">'0.0.0.0'</span>, port=port)</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>requirements.txt</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre>flask==3.0.0
+gunicorn==21.2.0</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash — testing your running container</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Build & run with your name set as env var</span>
+docker build <span class="flag">-t</span> flask-api:v1.0 .
+docker run <span class="flag">-d -p</span> 5000:5000 <span class="flag">-e</span> YOUR_NAME=Flash <span class="flag">--name</span> my-flask flask-api:v1.0
+
+<span class="comment"># Test all endpoints</span>
+curl http://localhost:5000/health
+curl http://localhost:5000/api/hello
+curl <span class="flag">-X POST</span> <span class="flag">-H</span> <span class="string">"Content-Type: application/json"</span> \
+     <span class="flag">-d</span> <span class="string">'{"msg":"hello docker"}'</span> \
+     http://localhost:5000/api/echo
+
+<span class="comment"># Push to Docker Hub</span>
+docker tag flask-api:v1.0 yourdockerhubusername/flask-api:v1.0
+docker push yourdockerhubusername/flask-api:v1.0</pre>
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('d5')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Module 05</button>
+      <button onclick="showPage('dp2')" style="background:var(--accent-blue);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">Project 2: Multi-service →</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROJECT 2 -->
+<div class="page" id="page-dp2">
+  <div class="content">
+    <div class="project-box">
+      <div class="project-badge">🔨 DOCKER PROJECT 2</div>
+      <div class="project-title">Multi-Container App with Docker Compose</div>
+      <div class="project-desc">Build a complete web stack: Flask API + PostgreSQL database + Redis cache + Nginx reverse proxy. Everything wired together with Docker Compose. Hit one URL, see it all working.</div>
+
+      <div class="section-divider">ARCHITECTURE</div>
+      <div class="arch-diagram">
+<span class="node-blue">Browser</span>  <span class="arrow">──▶</span>  <span class="node-teal">Nginx :80</span>  <span class="arrow">──▶</span>  <span class="node-blue">Flask :5000</span>
+                                           │
+                            ┌──────────────┴──────────────┐
+                            ▼                             ▼
+                    <span class="node-orange">PostgreSQL :5432</span>          <span class="node-purple">Redis :6379</span>
+                    (persistent data)        (caching layer)
+      </div>
+
+      <div class="section-divider">TASKS</div>
+      <ul class="task-list">
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Create the Flask app with /api/users (reads from Postgres) and /api/cached (uses Redis)</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Write the docker-compose.yml with all 4 services</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Add a healthcheck to the postgres service</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Add an Nginx config that proxies /api → flask container</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Add an init SQL script that creates a users table</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Run docker compose up -d and test from browser</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Verify data persists: add a user, restart containers, data still there</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Use docker compose logs -f to watch all logs live</span></li>
+      </ul>
+    </div>
+
+    <h2 class="section-h">// NGINX CONFIG</h2>
+
+    <div class="code-block">
+      <div class="code-header"><span>nginx.conf</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre>server {
+    listen 80;
+
+    location /api {
+        proxy_pass http://web:5000;   <span class="comment"># 'web' = flask service name</span>
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    location / {
+        return 200 <span class="string">'{"message": "ContainerCraft App is running!"}'</span>;
+        add_header Content-Type application/json;
+    }
+}</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>init.sql — auto-runs on postgres first start</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre>CREATE TABLE IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+INSERT INTO users (name, email) VALUES
+    (<span class="string">'Flash'</span>, <span class="string">'flash@example.com'</span>),
+    (<span class="string">'Alice'</span>, <span class="string">'alice@example.com'</span>);</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>docker-compose.yml — add to postgres service</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="cmd">db:</span>
+  image: postgres:16
+  environment:
+    - POSTGRES_USER=admin
+    - POSTGRES_PASSWORD=secret
+    - POSTGRES_DB=appdb
+  volumes:
+    - pgdata:/var/lib/postgresql/data
+    - ./init.sql:/docker-entrypoint-initdb.d/init.sql  <span class="comment"># auto-runs!</span></pre>
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('dp1')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Project 1</button>
+      <button onclick="showPage('k1')" style="background:var(--accent-orange);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">Next: Kubernetes →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== KUBERNETES MODULES ===================== -->
+
+<!-- MODULE K1: What is Kubernetes -->
+<div class="page" id="page-k1">
+  <div class="content">
+    <div class="module-header">
+      <div class="module-icon" style="background:rgba(249,115,22,0.1)">⚓</div>
+      <div>
+        <div class="module-tag" style="background:rgba(249,115,22,0.15);color:var(--accent-orange)">KUBERNETES · MODULE 06</div>
+        <div class="module-title">What is Kubernetes?</div>
+        <div class="module-desc">Why Docker alone isn't enough in production, and what Kubernetes actually does for you.</div>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <strong>🤔 the right question</strong>
+      "Docker runs containers. So why do I need Kubernetes?" — because in production, you have 50 containers across 10 machines. Who restarts them when they crash? Who load-balances traffic? Who rolls out updates without downtime? Kubernetes.
+    </div>
+
+    <h2 class="section-h">// WHAT KUBERNETES SOLVES</h2>
+
+    <div class="two-col">
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-orange)"></span> Self-healing</h3>
+        <p>A container crashes? Kubernetes detects it and automatically restarts it. A node (machine) dies? Pods get rescheduled on healthy nodes. Your app stays up.</p>
+      </div>
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-orange)"></span> Auto-scaling</h3>
+        <p>Traffic spikes? Kubernetes automatically adds more container replicas. Traffic drops? It scales back down to save resources. No manual intervention.</p>
+      </div>
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-orange)"></span> Rolling deployments</h3>
+        <p>Update your app with zero downtime. Kubernetes replaces containers one at a time, checking health before proceeding. Bad deployment? Automatic rollback.</p>
+      </div>
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-orange)"></span> Service discovery</h3>
+        <p>Containers can find each other by name, even as they're created and destroyed dynamically. Built-in DNS and load balancing.</p>
+      </div>
+    </div>
+
+    <h2 class="section-h">// THE KUBERNETES CLUSTER ARCHITECTURE</h2>
+
+    <div class="arch-diagram">
+┌──────────────────────────────────────────────────────────────────┐
+│                       <span class="node-orange">KUBERNETES CLUSTER</span>                         │
+│                                                                  │
+│  ┌────────────────────────────┐                                  │
+│  │      <span class="node-orange">CONTROL PLANE (master)</span>   │                                  │
+│  │                            │                                  │
+│  │  API Server  ← kubectl talks here                             │
+│  │  Scheduler   ← decides which node runs pods                   │
+│  │  etcd        ← distributed key-value store (cluster state)    │
+│  │  Controller  ← ensures desired state matches actual state      │
+│  └────────────┬───────────────┘                                  │
+│               │                                                  │
+│     ┌─────────┼──────────┐                                       │
+│     ▼         ▼          ▼                                       │
+│  <span class="node-blue">Node 1</span>    <span class="node-blue">Node 2</span>    <span class="node-blue">Node 3</span>   ← Worker nodes (your VMs/machines)      │
+│  [Pod][Pod]  [Pod]    [Pod][Pod]                                  │
+│  kubelet     kubelet   kubelet   ← agent running on each node    │
+│  kube-proxy  kube-proxy kube-proxy ← handles networking           │
+└──────────────────────────────────────────────────────────────────┘
+    </div>
+
+    <h2 class="section-h">// SETUP: MINIKUBE (LOCAL CLUSTER)</h2>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash — get a local k8s cluster running</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Start a local kubernetes cluster</span>
+minikube start
+
+<span class="comment"># Check cluster is healthy</span>
+kubectl cluster-info
+kubectl get nodes
+
+<span class="comment"># Enable the built-in dashboard (optional, great for beginners)</span>
+minikube dashboard
+
+<span class="comment"># Enable ingress addon (needed later)</span>
+minikube addons enable ingress
+
+<span class="comment"># Stop cluster when done</span>
+minikube stop
+
+<span class="comment"># Delete cluster and start fresh</span>
+minikube delete</pre>
+    </div>
+
+    <div class="callout tip">
+      <strong>💡 docker desktop alternative</strong>
+      Docker Desktop includes a built-in single-node Kubernetes cluster. Go to Settings → Kubernetes → Enable Kubernetes. Then kubectl will point to that cluster automatically. Great for the projects in this course.
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('dp2')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Project 2</button>
+      <button onclick="showPage('k2')" style="background:var(--accent-orange);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">Next: Pods & Deployments →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE K2: Pods & Deployments -->
+<div class="page" id="page-k2">
+  <div class="content">
+    <div class="module-header">
+      <div class="module-icon" style="background:rgba(249,115,22,0.1)">🫛</div>
+      <div>
+        <div class="module-tag" style="background:rgba(249,115,22,0.15);color:var(--accent-orange)">KUBERNETES · MODULE 07</div>
+        <div class="module-title">Pods & Deployments</div>
+        <div class="module-desc">The fundamental unit of Kubernetes (Pod), and how Deployments manage them at scale.</div>
+      </div>
+    </div>
+
+    <h2 class="section-h">// PODS — THE SMALLEST UNIT IN K8S</h2>
+
+    <div class="concept">
+      <h3><span class="dot" style="background:var(--accent-orange)"></span> What is a Pod?</h3>
+      <p>A Pod is a wrapper around one or more containers that share the same network and storage. Containers in a Pod can talk to each other via localhost. You almost never create Pods directly — you use Deployments to manage them.</p>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>pod.yaml — (for learning, use Deployments in real life)</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="keyword">apiVersion:</span> v1
+<span class="keyword">kind:</span> Pod
+<span class="keyword">metadata:</span>
+  name: my-flask-pod
+  labels:
+    app: flask-api
+<span class="keyword">spec:</span>
+  containers:
+  - name: flask
+    image: yourdockerhubusername/flask-api:v1.0
+    ports:
+    - containerPort: 5000
+    env:
+    - name: YOUR_NAME
+      value: <span class="string">"Flash"</span></pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash — kubectl basics</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Apply a YAML file (create or update)</span>
+kubectl apply <span class="flag">-f</span> pod.yaml
+
+<span class="comment"># List pods</span>
+kubectl get pods
+kubectl get pods <span class="flag">-o wide</span>   <span class="comment"># shows which node</span>
+
+<span class="comment"># See pod details and events</span>
+kubectl describe pod my-flask-pod
+
+<span class="comment"># View pod logs</span>
+kubectl logs my-flask-pod
+kubectl logs <span class="flag">-f</span> my-flask-pod   <span class="comment"># follow</span>
+
+<span class="comment"># Shell into a pod</span>
+kubectl exec <span class="flag">-it</span> my-flask-pod -- bash
+
+<span class="comment"># Delete a pod</span>
+kubectl delete pod my-flask-pod
+kubectl delete <span class="flag">-f</span> pod.yaml</pre>
+    </div>
+
+    <h2 class="section-h">// DEPLOYMENTS — MANAGING PODS AT SCALE</h2>
+
+    <div class="code-block">
+      <div class="code-header"><span>deployment.yaml</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="keyword">apiVersion:</span> apps/v1
+<span class="keyword">kind:</span> Deployment
+<span class="keyword">metadata:</span>
+  name: flask-deployment
+<span class="keyword">spec:</span>
+  replicas: 3                    <span class="comment"># Run 3 identical pods</span>
+  selector:
+    matchLabels:
+      app: flask-api             <span class="comment"># Manages pods with this label</span>
+  template:                      <span class="comment"># Pod template</span>
+    metadata:
+      labels:
+        app: flask-api
+    spec:
+      containers:
+      - name: flask
+        image: yourdockerhubusername/flask-api:v1.0
+        ports:
+        - containerPort: 5000
+        resources:
+          requests:
+            memory: <span class="string">"64Mi"</span>
+            cpu: <span class="string">"100m"</span>       <span class="comment"># 100 millicores = 0.1 CPU</span>
+          limits:
+            memory: <span class="string">"128Mi"</span>
+            cpu: <span class="string">"200m"</span>
+        readinessProbe:           <span class="comment"># Only send traffic when pod is ready</span>
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 5
+          periodSeconds: 10</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash — deployment commands</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Deploy</span>
+kubectl apply <span class="flag">-f</span> deployment.yaml
+
+<span class="comment"># Watch pods come up</span>
+kubectl get pods <span class="flag">-w</span>
+
+<span class="comment"># See deployment status</span>
+kubectl get deployments
+kubectl rollout status deployment/flask-deployment
+
+<span class="comment"># Scale up to 5 replicas</span>
+kubectl scale deployment flask-deployment <span class="flag">--replicas=5</span>
+
+<span class="comment"># Update image (triggers rolling update)</span>
+kubectl set image deployment/flask-deployment flask=yourusername/flask-api:v2.0
+
+<span class="comment"># Rollback if v2.0 is broken!</span>
+kubectl rollout undo deployment/flask-deployment</pre>
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('k1')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Module 06</button>
+      <button onclick="showPage('k3')" style="background:var(--accent-orange);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">Next: Services & Ingress →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE K3: Services & Ingress -->
+<div class="page" id="page-k3">
+  <div class="content">
+    <div class="module-header">
+      <div class="module-icon" style="background:rgba(249,115,22,0.1)">🌐</div>
+      <div>
+        <div class="module-tag" style="background:rgba(249,115,22,0.15);color:var(--accent-orange)">KUBERNETES · MODULE 08</div>
+        <div class="module-title">Services & Ingress</div>
+        <div class="module-desc">Expose your pods to the outside world. Services for internal routing, Ingress for HTTP traffic.</div>
+      </div>
+    </div>
+
+    <h2 class="section-h">// SERVICES — STABLE NETWORK ENDPOINTS</h2>
+
+    <div class="concept">
+      <h3><span class="dot" style="background:var(--accent-orange)"></span> Why Services?</h3>
+      <p>Pods are ephemeral — they get new IP addresses when they restart. A Service gives you a stable IP and DNS name that always routes to healthy pods, even as they come and go. It also does load balancing across multiple pod replicas automatically.</p>
+    </div>
+
+    <div class="two-col">
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-blue)"></span> ClusterIP</h3>
+        <p>Default. Only accessible INSIDE the cluster. Use for databases, internal APIs — services that shouldn't be exposed externally.</p>
+      </div>
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-teal)"></span> NodePort</h3>
+        <p>Exposes the service on each Node's IP at a static port (30000-32767). Good for local dev/testing. Not for production.</p>
+      </div>
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-orange)"></span> LoadBalancer</h3>
+        <p>Creates a cloud load balancer (AWS ELB, GCP LB). The standard way to expose services in production on cloud providers.</p>
+      </div>
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-purple)"></span> Ingress</h3>
+        <p>HTTP/HTTPS routing rules. Route /api → service A, /admin → service B. One entry point, multiple services. Needs an Ingress Controller (Nginx, Traefik).</p>
+      </div>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>service.yaml</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="keyword">apiVersion:</span> v1
+<span class="keyword">kind:</span> Service
+<span class="keyword">metadata:</span>
+  name: flask-service
+<span class="keyword">spec:</span>
+  selector:
+    app: flask-api          <span class="comment"># Routes to pods with this label</span>
+  ports:
+  - protocol: TCP
+    port: 80                <span class="comment"># Service port</span>
+    targetPort: 5000        <span class="comment"># Container port</span>
+  type: ClusterIP           <span class="comment"># Internal only</span>
+---
+<span class="comment"># For local testing, use NodePort</span>
+<span class="keyword">apiVersion:</span> v1
+<span class="keyword">kind:</span> Service
+<span class="keyword">metadata:</span>
+  name: flask-nodeport
+<span class="keyword">spec:</span>
+  selector:
+    app: flask-api
+  ports:
+  - port: 80
+    targetPort: 5000
+    nodePort: 30080         <span class="comment"># Access at http://localhost:30080</span>
+  type: NodePort</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>ingress.yaml — route by URL path</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="keyword">apiVersion:</span> networking.k8s.io/v1
+<span class="keyword">kind:</span> Ingress
+<span class="keyword">metadata:</span>
+  name: app-ingress
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+<span class="keyword">spec:</span>
+  ingressClassName: nginx
+  rules:
+  - host: myapp.local        <span class="comment"># Add to /etc/hosts: 127.0.0.1 myapp.local</span>
+    http:
+      paths:
+      - path: /api
+        pathType: Prefix
+        backend:
+          service:
+            name: flask-service
+            port:
+              number: 80
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: frontend-service
+            port:
+              number: 80</pre>
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('k2')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Module 07</button>
+      <button onclick="showPage('k4')" style="background:var(--accent-orange);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">Next: ConfigMaps & Secrets →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE K4: ConfigMaps & Secrets -->
+<div class="page" id="page-k4">
+  <div class="content">
+    <div class="module-header">
+      <div class="module-icon" style="background:rgba(249,115,22,0.1)">🔐</div>
+      <div>
+        <div class="module-tag" style="background:rgba(249,115,22,0.15);color:var(--accent-orange)">KUBERNETES · MODULE 09</div>
+        <div class="module-title">ConfigMaps & Secrets</div>
+        <div class="module-desc">Keep config and sensitive data separate from your container images.</div>
+      </div>
+    </div>
+
+    <div class="concept">
+      <h3><span class="dot" style="background:var(--accent-blue)"></span> ConfigMap — non-sensitive config</h3>
+      <p>Store config like feature flags, URLs, log levels separately from your image. Update the ConfigMap, pods pick up the change without rebuilding the image.</p>
+    </div>
+
+    <div class="concept">
+      <h3><span class="dot" style="background:var(--accent-orange)"></span> Secret — sensitive data</h3>
+      <p>Passwords, API keys, TLS certificates. Stored base64-encoded in etcd (not truly encrypted by default, but access-controlled). In production: use Vault or cloud-native secret managers.</p>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>configmap.yaml</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="keyword">apiVersion:</span> v1
+<span class="keyword">kind:</span> ConfigMap
+<span class="keyword">metadata:</span>
+  name: flask-config
+<span class="keyword">data:</span>
+  LOG_LEVEL: <span class="string">"INFO"</span>
+  APP_ENV: <span class="string">"production"</span>
+  MAX_CONNECTIONS: <span class="string">"100"</span>
+  <span class="comment"># Can also store whole files</span>
+  nginx.conf: |
+    server {
+        listen 80;
+        location / { proxy_pass http://web:5000; }
+    }</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>secret.yaml — base64 encode your values</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="keyword">apiVersion:</span> v1
+<span class="keyword">kind:</span> Secret
+<span class="keyword">metadata:</span>
+  name: flask-secrets
+<span class="keyword">type:</span> Opaque
+<span class="keyword">data:</span>
+  <span class="comment"># echo -n 'my-secret-password' | base64</span>
+  DB_PASSWORD: bXktc2VjcmV0LXBhc3N3b3Jk
+  API_KEY: c3VwZXItc2VjcmV0LWtleQ==</pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>deployment.yaml — inject ConfigMap & Secret into pods</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="keyword">spec:</span>
+  containers:
+  - name: flask
+    image: yourusername/flask-api:v1.0
+    envFrom:
+    - configMapRef:
+        name: flask-config        <span class="comment"># All keys become env vars</span>
+    env:
+    - name: DB_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: flask-secrets
+          key: DB_PASSWORD        <span class="comment"># Single secret key</span>
+    volumeMounts:
+    - name: nginx-config
+      mountPath: /etc/nginx/conf.d
+  volumes:
+  - name: nginx-config
+    configMap:
+      name: flask-config
+      items:
+      - key: nginx.conf
+        path: default.conf        <span class="comment"># Mount as a file</span></pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash — manage configs</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Create ConfigMap from literal values</span>
+kubectl create configmap my-config <span class="flag">--from-literal</span>=LOG_LEVEL=DEBUG
+
+<span class="comment"># Create ConfigMap from a file</span>
+kubectl create configmap nginx-config <span class="flag">--from-file</span>=nginx.conf
+
+<span class="comment"># Create Secret from literals (auto base64 encodes)</span>
+kubectl create secret generic my-secret \
+  <span class="flag">--from-literal</span>=DB_PASSWORD=supersecret
+
+<span class="comment"># View all secrets (values are base64 in the output)</span>
+kubectl get secret my-secret <span class="flag">-o yaml</span>
+
+<span class="comment"># Decode a secret value</span>
+kubectl get secret my-secret <span class="flag">-o jsonpath='{.data.DB_PASSWORD}'</span> | base64 -d</pre>
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('k3')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Module 08</button>
+      <button onclick="showPage('k5')" style="background:var(--accent-orange);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">Next: Scaling →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE K5: Scaling & Rolling Updates -->
+<div class="page" id="page-k5">
+  <div class="content">
+    <div class="module-header">
+      <div class="module-icon" style="background:rgba(249,115,22,0.1)">📈</div>
+      <div>
+        <div class="module-tag" style="background:rgba(249,115,22,0.15);color:var(--accent-orange)">KUBERNETES · MODULE 10</div>
+        <div class="module-title">Scaling & Rolling Updates</div>
+        <div class="module-desc">Auto-scale your app based on CPU/memory, and deploy updates with zero downtime.</div>
+      </div>
+    </div>
+
+    <h2 class="section-h">// HORIZONTAL POD AUTOSCALER (HPA)</h2>
+
+    <div class="code-block">
+      <div class="code-header"><span>hpa.yaml — auto-scale based on CPU usage</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="keyword">apiVersion:</span> autoscaling/v2
+<span class="keyword">kind:</span> HorizontalPodAutoscaler
+<span class="keyword">metadata:</span>
+  name: flask-hpa
+<span class="keyword">spec:</span>
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: flask-deployment
+  minReplicas: 2              <span class="comment"># At least 2 pods always running</span>
+  maxReplicas: 10             <span class="comment"># Never more than 10</span>
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: 70  <span class="comment"># Scale when CPU > 70%</span></pre>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash — rolling update strategy</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Apply the HPA</span>
+kubectl apply <span class="flag">-f</span> hpa.yaml
+kubectl get hpa <span class="flag">-w</span>   <span class="comment"># watch it scale</span>
+
+<span class="comment"># Generate load to trigger scaling (in another terminal)</span>
+kubectl run load-gen <span class="flag">--image</span>=busybox <span class="flag">--rm -it</span> -- \
+  sh -c <span class="string">"while true; do wget -q -O- http://flask-service; done"</span>
+
+<span class="comment"># Manual scaling</span>
+kubectl scale deployment flask-deployment <span class="flag">--replicas=5</span>
+
+<span class="comment"># Rolling update: update the image</span>
+kubectl set image deployment/flask-deployment \
+  flask=yourusername/flask-api:v2.0
+
+<span class="comment"># Watch the rolling update happen</span>
+kubectl rollout status deployment/flask-deployment
+
+<span class="comment"># See rollout history</span>
+kubectl rollout history deployment/flask-deployment
+
+<span class="comment"># Rollback to previous version</span>
+kubectl rollout undo deployment/flask-deployment
+
+<span class="comment"># Rollback to specific revision</span>
+kubectl rollout undo deployment/flask-deployment <span class="flag">--to-revision=2</span></pre>
+    </div>
+
+    <h2 class="section-h">// ROLLING UPDATE STRATEGY CONFIG</h2>
+
+    <div class="code-block">
+      <div class="code-header"><span>deployment.yaml — rolling update settings</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="keyword">spec:</span>
+  replicas: 4
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1   <span class="comment"># At most 1 pod down during update</span>
+      maxSurge: 1         <span class="comment"># Can have 1 extra pod temporarily (5 total)</span></pre>
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('k4')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Module 09</button>
+      <button onclick="showPage('k6')" style="background:var(--accent-orange);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">Next: Persistent Storage →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE K6: Persistent Storage -->
+<div class="page" id="page-k6">
+  <div class="content">
+    <div class="module-header">
+      <div class="module-icon" style="background:rgba(249,115,22,0.1)">💾</div>
+      <div>
+        <div class="module-tag" style="background:rgba(249,115,22,0.15);color:var(--accent-orange)">KUBERNETES · MODULE 11</div>
+        <div class="module-title">Persistent Storage in Kubernetes</div>
+        <div class="module-desc">PersistentVolumes, PersistentVolumeClaims, and StatefulSets for databases.</div>
+      </div>
+    </div>
+
+    <div class="concept">
+      <h3><span class="dot" style="background:var(--accent-orange)"></span> PV / PVC — the two-layer model</h3>
+      <p>A PersistentVolume (PV) is actual storage provisioned by the cluster admin (a disk, NFS share, etc). A PersistentVolumeClaim (PVC) is a request by an app for storage. Kubernetes matches claims to volumes automatically.</p>
+    </div>
+
+    <div class="arch-diagram">
+<span class="node-orange">Admin creates PV</span>  →  <span class="node-blue">PVC requests storage</span>  →  <span class="node-teal">k8s binds PVC to PV</span>  →  <span class="node-blue">Pod mounts PVC</span>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>postgres-pvc.yaml</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="keyword">apiVersion:</span> v1
+<span class="keyword">kind:</span> PersistentVolumeClaim
+<span class="keyword">metadata:</span>
+  name: postgres-pvc
+<span class="keyword">spec:</span>
+  accessModes:
+  - ReadWriteOnce             <span class="comment"># One node can mount at a time (RWO)</span>
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: standard  <span class="comment"># Use minikube's default storage class</span>
+---
+<span class="comment"># Reference PVC in a Deployment</span>
+<span class="keyword">volumes:</span>
+- name: postgres-storage
+  persistentVolumeClaim:
+    claimName: postgres-pvc
+<span class="keyword">volumeMounts:</span>
+- name: postgres-storage
+  mountPath: /var/lib/postgresql/data</pre>
+    </div>
+
+    <div class="concept">
+      <h3><span class="dot" style="background:var(--accent-purple)"></span> StatefulSets for databases</h3>
+      <p>Deployments are for stateless apps. Databases need stable network identities and ordered startup/shutdown — that's what StatefulSets provide. Each pod gets a unique, stable hostname (postgres-0, postgres-1) and its own PVC.</p>
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('k5')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Module 10</button>
+      <button onclick="showPage('kp1')" style="background:var(--accent-orange);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">Project 3: Deploy to k8s →</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROJECT K1 -->
+<div class="page" id="page-kp1">
+  <div class="content">
+    <div class="project-box" style="border-color:rgba(249,115,22,0.3); background: linear-gradient(135deg, rgba(249,115,22,0.05) 0%, rgba(59,130,246,0.05) 100%);">
+      <div class="project-badge" style="background:rgba(249,115,22,0.15);border-color:rgba(249,115,22,0.25);color:var(--accent-orange)">🔨 KUBERNETES PROJECT 3</div>
+      <div class="project-title">Deploy Your Docker App to Kubernetes</div>
+      <div class="project-desc">Take your Flask API from Project 1, write all the Kubernetes YAML manifests, and deploy it to your local cluster with proper scaling, health checks, and a service to access it.</div>
+
+      <div class="section-divider">ARCHITECTURE</div>
+      <div class="arch-diagram">
+<span class="node-orange">kubectl</span>  <span class="arrow">──▶</span>  <span class="node-orange">Deployment (3 replicas)</span>  <span class="arrow">──▶</span>  <span class="node-blue">Pods</span>
+                                                              │
+<span class="node-teal">NodePort Service :30080</span>  <span class="arrow">──────────────────────────────────┘</span>
+      </div>
+
+      <div class="section-divider">TASKS</div>
+      <ul class="task-list">
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Push your flask-api:v1.0 image to Docker Hub (needed so k8s can pull it)</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Write deployment.yaml with 3 replicas, resource limits, and a readinessProbe</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Create a ConfigMap for app config and a Secret for any sensitive values</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Write a NodePort Service so you can hit the app from localhost:30080</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Apply all manifests with kubectl apply -f k8s/</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Test the app at localhost:30080/health</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Kill a pod manually and watch Kubernetes restart it automatically</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Scale to 5 replicas with kubectl scale and watch the pods</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Update the image to v2.0, trigger a rolling update, watch it happen</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Set up HPA to auto-scale between 2 and 8 replicas</span></li>
+      </ul>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash — helpful debugging commands</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Get everything in the namespace</span>
+kubectl get all
+
+<span class="comment"># If pod is stuck, check events</span>
+kubectl describe pod &lt;pod-name&gt;
+
+<span class="comment"># Common issues:</span>
+<span class="comment"># ImagePullBackOff = image doesn't exist / not pushed to Hub</span>
+<span class="comment"># CrashLoopBackOff = app is crashing, check logs</span>
+<span class="comment"># Pending = not enough resources on node</span>
+
+<span class="comment"># Port-forward to test without a Service (quick debug)</span>
+kubectl port-forward pod/&lt;pod-name&gt; 5000:5000
+
+<span class="comment"># Access via minikube</span>
+minikube service flask-service --url</pre>
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('k6')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Module 11</button>
+      <button onclick="showPage('kp2')" style="background:var(--accent-orange);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">Project 4: Microservices →</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROJECT K2 -->
+<div class="page" id="page-kp2">
+  <div class="content">
+    <div class="project-box" style="border-color:rgba(249,115,22,0.3);background: linear-gradient(135deg, rgba(249,115,22,0.05) 0%, rgba(59,130,246,0.05) 100%);">
+      <div class="project-badge" style="background:rgba(249,115,22,0.15);border-color:rgba(249,115,22,0.25);color:var(--accent-orange)">🔨 KUBERNETES PROJECT 4</div>
+      <div class="project-title">Full Microservices System on Kubernetes</div>
+      <div class="project-desc">Deploy a 4-service system — frontend, API, database, and a worker — with Ingress routing, ConfigMaps, Secrets, PVCs for the database, and autoscaling on the API service.</div>
+
+      <div class="section-divider">ARCHITECTURE</div>
+      <div class="arch-diagram">
+<span class="node-teal">Ingress /</span>   <span class="arrow">──▶</span>  <span class="node-blue">Frontend (Nginx static)</span>
+<span class="node-teal">Ingress /api</span> <span class="arrow">──▶</span>  <span class="node-blue">API Service (Flask, 3 replicas, HPA)</span>
+                                │
+                    ┌───────────┴──────────┐
+                    ▼                      ▼
+          <span class="node-orange">PostgreSQL StatefulSet</span>     <span class="node-purple">Worker (background jobs)</span>
+          <span class="node-orange">PVC: 5Gi persistent</span>
+      </div>
+
+      <div class="section-divider">TASKS</div>
+      <ul class="task-list">
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Create k8s/ directory with deployment files for all 4 services</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Deploy PostgreSQL as a StatefulSet with a PVC</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Store DB credentials in a Kubernetes Secret</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Set up Ingress with nginx controller routing / and /api to the right services</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Configure HPA on the API deployment (2-8 replicas, 70% CPU)</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Add resource requests/limits to all pods</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Verify the Ingress routes correctly (test /health and /api/users)</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Simulate a DB pod deletion and verify StatefulSet recreates it with the same PVC</span></li>
+      </ul>
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('kp1')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Project 3</button>
+      <button onclick="showPage('pm1')" style="background:var(--accent-purple);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">Next: Podman →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== PODMAN MODULES ===================== -->
+
+<!-- MODULE PM1: Podman vs Docker -->
+<div class="page" id="page-pm1">
+  <div class="content">
+    <div class="module-header">
+      <div class="module-icon" style="background:rgba(168,85,247,0.1)">🦭</div>
+      <div>
+        <div class="module-tag" style="background:rgba(168,85,247,0.15);color:var(--accent-purple)">PODMAN · MODULE 12</div>
+        <div class="module-title">Podman vs Docker</div>
+        <div class="module-desc">What makes Podman different, why enterprises love it, and where it makes sense to use it.</div>
+      </div>
+    </div>
+
+    <h2 class="section-h">// THE KEY DIFFERENCES</h2>
+
+    <table class="cmp-table">
+      <thead><tr><th>Feature</th><th>Docker</th><th>Podman</th></tr></thead>
+      <tbody>
+        <tr><td>Architecture</td><td>Client-server with a daemon (dockerd running as root)</td><td>Daemonless — each container is a child process of your shell</td></tr>
+        <tr><td>Root requirement</td><td>Docker daemon runs as root (security concern)</td><td>Rootless by default — containers run as your user</td></tr>
+        <tr><td>CLI compatibility</td><td>docker commands</td><td>podman commands are 1:1 identical to docker (alias-able)</td></tr>
+        <tr><td>Compose</td><td>docker compose (native)</td><td>podman-compose (3rd party) or podman play kube</td></tr>
+        <tr><td>Pods</td><td>No native pod concept</td><td>Native pod support (groups containers like k8s pods)</td></tr>
+        <tr><td>Systemd</td><td>Requires Docker service</td><td>Can generate systemd unit files for containers</td></tr>
+        <tr><td>License</td><td>Docker Desktop requires paid license for enterprises</td><td>Fully open source (Apache 2.0)</td></tr>
+      </tbody>
+    </table>
+
+    <h2 class="section-h">// GETTING STARTED WITH PODMAN</h2>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash — podman is a drop-in for docker</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Install on macOS</span>
+brew install podman
+podman machine init
+podman machine start
+
+<span class="comment"># Install on Fedora/RHEL (pre-installed on RHEL 8+)</span>
+sudo dnf install podman
+
+<span class="comment"># These all work exactly like docker!</span>
+podman pull nginx:alpine
+podman run <span class="flag">-d -p</span> 8080:80 nginx:alpine
+podman ps
+podman images
+podman exec <span class="flag">-it</span> &lt;name&gt; sh
+podman logs &lt;name&gt;
+podman stop &lt;name&gt;
+podman rm &lt;name&gt;
+
+<span class="comment"># Alias podman as docker (if you want to just forget the difference)</span>
+alias docker=podman</pre>
+    </div>
+
+    <div class="callout info">
+      <strong>🏢 enterprise context</strong>
+      RHEL, Fedora, and CentOS ship Podman by default and have deprecated Docker. Many enterprise environments prefer Podman because there's no root daemon, it integrates with systemd natively, and it's fully free. As an engineer at Lockheed, you'll likely encounter Podman in secure/air-gapped environments.
+    </div>
+
+    <h2 class="section-h">// PODMAN PODS — NATIVE K8S CONCEPT</h2>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash — podman pods</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Create a pod (shared network namespace)</span>
+podman pod create <span class="flag">--name</span> my-pod <span class="flag">-p</span> 8080:80
+
+<span class="comment"># Add containers to the pod</span>
+podman run <span class="flag">-d --pod</span> my-pod <span class="flag">--name</span> web nginx:alpine
+podman run <span class="flag">-d --pod</span> my-pod <span class="flag">--name</span> sidecar alpine sleep infinity
+
+<span class="comment"># Containers in a pod share localhost</span>
+<span class="comment"># (just like Kubernetes pods!)</span>
+
+<span class="comment"># Generate Kubernetes YAML from a running pod</span>
+podman generate kube my-pod > my-pod.yaml
+
+<span class="comment"># Apply a Kubernetes YAML to Podman (great for local testing!)</span>
+podman play kube my-pod.yaml
+
+<span class="comment"># List all pods</span>
+podman pod list</pre>
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('kp2')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Project 4</button>
+      <button onclick="showPage('pm2')" style="background:var(--accent-purple);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">Next: Rootless Containers →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE PM2: Rootless -->
+<div class="page" id="page-pm2">
+  <div class="content">
+    <div class="module-header">
+      <div class="module-icon" style="background:rgba(168,85,247,0.1)">🔒</div>
+      <div>
+        <div class="module-tag" style="background:rgba(168,85,247,0.15);color:var(--accent-purple)">PODMAN · MODULE 13</div>
+        <div class="module-title">Rootless Containers & Security</div>
+        <div class="module-desc">Why running containers as root is dangerous, and how Podman solves this by default.</div>
+      </div>
+    </div>
+
+    <div class="concept">
+      <h3><span class="dot" style="background:var(--accent-orange)"></span> The Docker root problem</h3>
+      <p>The Docker daemon runs as root. If an attacker escapes a container through a vulnerability, they have root access on the host. The daemon attack surface is real. Rootless containers mean even if someone escapes a container, they're limited to your user's privileges.</p>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash — podman rootless in action</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Run as a regular user — no sudo needed</span>
+podman run <span class="flag">-d -p</span> 8080:80 nginx:alpine
+
+<span class="comment"># The container thinks it's root inside, but on the host it's YOUR user</span>
+<span class="comment"># This uses user namespace remapping</span>
+podman run <span class="flag">-it</span> --rm alpine id
+<span class="output"># uid=0(root) gid=0(root) — inside container</span>
+
+<span class="comment"># On the host, you'll see it running as your user</span>
+ps aux | grep podman
+<span class="output"># flash   12345  ... podman</span>
+
+<span class="comment"># Generate a systemd service for your container</span>
+<span class="comment"># So it auto-starts on boot without root</span>
+podman generate systemd <span class="flag">--name</span> nginx-container <span class="flag">--files --new</span>
+systemctl <span class="flag">--user</span> enable container-nginx-container.service
+systemctl <span class="flag">--user</span> start container-nginx-container.service</pre>
+    </div>
+
+    <div class="callout tip">
+      <strong>💡 when to use Podman vs Docker</strong>
+      Use Docker Desktop during development for simplicity. Use Podman in production, CI/CD pipelines, and especially in RHEL/Fedora environments or anywhere with strict security requirements. Both produce OCI-compatible images — you can push Podman-built images to Docker Hub.
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('pm1')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Module 12</button>
+      <button onclick="showPage('pmp1')" style="background:var(--accent-purple);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">Project 5: Podman Compose →</button>
+    </div>
+  </div>
+</div>
+
+<!-- PROJECT PODMAN -->
+<div class="page" id="page-pmp1">
+  <div class="content">
+    <div class="project-box" style="border-color:rgba(168,85,247,0.3);background:linear-gradient(135deg,rgba(168,85,247,0.05) 0%,rgba(59,130,246,0.05) 100%);">
+      <div class="project-badge" style="background:rgba(168,85,247,0.15);border-color:rgba(168,85,247,0.25);color:var(--accent-purple)">🔨 PODMAN PROJECT 5</div>
+      <div class="project-title">Rebuild the Multi-Container App with Podman</div>
+      <div class="project-desc">Take your Docker Compose setup from Project 2 and migrate it entirely to Podman. Run it rootlessly, explore podman-compose, and generate Kubernetes YAML from your running pods.</div>
+
+      <div class="section-divider">TASKS</div>
+      <ul class="task-list">
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Install Podman and podman-compose on your machine</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Build your flask image with podman build (same Dockerfile, different tool)</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Run the multi-container stack with podman-compose up</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Verify all containers run as your user (not root) with ps aux</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Create a Podman pod grouping the Flask + Redis containers</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Use podman generate kube to export a Kubernetes YAML from the pod</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Apply that generated YAML to your minikube cluster (close the loop!)</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Generate a systemd unit for the Flask container and start it as a user service</span></li>
+      </ul>
+    </div>
+
+    <div class="code-block">
+      <div class="code-header"><span>bash — podman-compose workflow</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="comment"># Install podman-compose</span>
+pip install podman-compose
+
+<span class="comment"># Same docker-compose.yml works with podman-compose!</span>
+podman-compose up <span class="flag">-d</span>
+podman-compose logs <span class="flag">-f</span>
+podman-compose down
+
+<span class="comment"># Build with podman</span>
+podman build <span class="flag">-t</span> flask-api:v1.0 .
+
+<span class="comment"># Push to Docker Hub (same registry, podman is OCI-compatible)</span>
+podman push flask-api:v1.0 docker.io/yourusername/flask-api:v1.0</pre>
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem;">
+      <button onclick="showPage('pm2')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Module 13</button>
+      <button onclick="showPage('cap')" style="background:var(--accent-green);color:white;border:none;padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">🚀 Final Capstone →</button>
+    </div>
+  </div>
+</div>
+
+<!-- CAPSTONE -->
+<div class="page" id="page-cap">
+  <div class="content">
+    <div class="capstone-box">
+      <div style="display:inline-flex;align-items:center;gap:6px;background:rgba(168,85,247,0.15);border:1px solid rgba(168,85,247,0.3);border-radius:100px;padding:4px 12px;font-family:var(--mono);font-size:11px;color:var(--accent-purple);margin-bottom:1rem;">
+        🚀 FINAL CAPSTONE PROJECT
+      </div>
+      <div style="font-family:var(--mono);font-size:1.3rem;font-weight:700;margin-bottom:0.75rem;">
+        Production ML API: Containerized, Deployed, Monitored
+      </div>
+      <p style="color:#94a3b8;font-size:0.95rem;margin-bottom:1.5rem;">
+        This is the real thing. You'll containerize a machine learning model served via an API, deploy it on Kubernetes with a CI/CD pipeline, add monitoring with Prometheus and Grafana, and expose it through an Ingress controller. Everything you've learned, combined.
+      </p>
+
+      <div class="section-divider" style="margin:1.5rem 0 1rem;">ARCHITECTURE</div>
+      <div class="arch-diagram" style="margin:0 0 1.5rem;">
+<span class="node-purple">GitHub Push</span>  <span class="arrow">──▶</span>  <span class="node-blue">GitHub Actions CI/CD</span>  <span class="arrow">──▶</span>  <span class="node-teal">Docker Hub</span>
+                                                                       │
+                                                        <span class="arrow">kubectl rollout</span>
+                                                                       │
+<span class="node-teal">Ingress (nginx)</span>                                                       ▼
+│                                                     <span class="node-orange">k8s Deployment (ML API)</span>
+├─ /predict  <span class="arrow">──▶</span>  <span class="node-blue">ML API (FastAPI, 3 pods, HPA)</span>               │
+└─ /metrics  <span class="arrow">──▶</span>  <span class="node-purple">Prometheus</span>  <span class="arrow">──▶</span>  <span class="node-purple">Grafana Dashboard</span>  <span class="arrow">──────────────┘</span>
+      </div>
+    </div>
+
+    <h2 class="section-h">// WHAT YOU'LL BUILD</h2>
+
+    <div class="two-col">
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-purple)"></span> 1. The ML Service</h3>
+        <p>A FastAPI app that loads a scikit-learn model (you can use the iris classifier or any simple model), exposes a /predict endpoint, and serves Prometheus metrics at /metrics.</p>
+      </div>
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-blue)"></span> 2. The Container</h3>
+        <p>Multi-stage Dockerfile. Stage 1 trains and serializes the model. Stage 2 is a minimal runtime image with just FastAPI + the model artifact. Total image size under 200MB.</p>
+      </div>
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-orange)"></span> 3. Kubernetes Manifests</h3>
+        <p>Deployment (3 replicas), HPA (2-10, 70% CPU), ClusterIP Service, Ingress, ConfigMap, Secret, and a StatefulSet for the Prometheus + Grafana stack.</p>
+      </div>
+      <div class="concept">
+        <h3><span class="dot" style="background:var(--accent-green)"></span> 4. CI/CD Pipeline</h3>
+        <p>GitHub Actions workflow: on push → run tests → build image → push to Docker Hub → apply kubernetes rolling update. Fully automated from code to production.</p>
+      </div>
+    </div>
+
+    <h2 class="section-h">// TASKS — WORK THROUGH IN ORDER</h2>
+
+    <div style="margin-bottom:1.5rem;">
+      <div class="section-divider">PHASE 1: THE SERVICE</div>
+      <ul class="task-list">
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Build a FastAPI app with /health, /predict (POST, accepts JSON features), and /metrics endpoints</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Train a simple scikit-learn model (iris, titanic, or your C-MAPSS data), serialize with joblib</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Add prometheus_fastapi_instrumentator for auto /metrics instrumentation</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Write pytest unit tests for the /predict endpoint</span></li>
+      </ul>
+    </div>
+
+    <div style="margin-bottom:1.5rem;">
+      <div class="section-divider">PHASE 2: CONTAINERIZE</div>
+      <ul class="task-list">
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Write a multi-stage Dockerfile (builder stage trains model, runtime stage is minimal)</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Verify image size is reasonable (under 500MB)</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Test the container locally: docker run -p 8000:8000 ml-api:latest</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Push to Docker Hub as yourusername/ml-api:v1.0</span></li>
+      </ul>
+    </div>
+
+    <div style="margin-bottom:1.5rem;">
+      <div class="section-divider">PHASE 3: KUBERNETES</div>
+      <ul class="task-list">
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Write all k8s manifests in a k8s/ directory</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Deploy the API with 3 replicas and resource limits</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Configure HPA (autoscale 2-10 replicas on CPU)</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Set up Ingress routing /predict and /health to the API service</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Deploy Prometheus using the kube-prometheus-stack Helm chart</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Deploy Grafana and create a dashboard showing request rate, error rate, and latency</span></li>
+      </ul>
+    </div>
+
+    <div style="margin-bottom:1.5rem;">
+      <div class="section-divider">PHASE 4: CI/CD PIPELINE</div>
+      <ul class="task-list">
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Create .github/workflows/deploy.yml</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Pipeline steps: checkout → set up Python → pytest → docker build → docker push → kubectl rollout</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Store Docker Hub credentials as GitHub Secrets</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Push a code change and watch the pipeline run end-to-end</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Verify the new version is deployed with kubectl rollout status</span></li>
+      </ul>
+    </div>
+
+    <div style="margin-bottom:1.5rem;">
+      <div class="section-divider">PHASE 5: STRETCH GOALS</div>
+      <ul class="task-list">
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Add a Redis cache: if the same input features are sent twice, return cached result</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Set up Alertmanager to send a Slack notification if error rate > 5%</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Rebuild the entire stack using Podman + podman play kube instead of Docker</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Deploy to a real cloud cluster (GKE free tier, or k3s on a $5 VPS)</span></li>
+        <li><span class="check" onclick="toggleTask(this)"></span><span>Add TLS certificates with cert-manager + Let's Encrypt</span></li>
+      </ul>
+    </div>
+
+    <h2 class="section-h">// GITHUB ACTIONS STARTER</h2>
+
+    <div class="code-block">
+      <div class="code-header"><span>.github/workflows/deploy.yml</span><button class="copy-btn" onclick="copyCode(this)">copy</button></div>
+      <pre><span class="keyword">name:</span> Build, Test & Deploy ML API
+
+<span class="keyword">on:</span>
+  push:
+    branches: [ main ]
+
+<span class="keyword">jobs:</span>
+  <span class="cmd">deploy:</span>
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: <span class="string">'3.11'</span>
+
+    - name: Run tests
+      run: |
+        pip install -r requirements.txt
+        pytest tests/ -v
+
+    - name: Build Docker image
+      run: |
+        docker build -t ${{ secrets.DOCKERHUB_USERNAME }}/ml-api:${{ github.sha }} .
+        docker tag ${{ secrets.DOCKERHUB_USERNAME }}/ml-api:${{ github.sha }} \
+                   ${{ secrets.DOCKERHUB_USERNAME }}/ml-api:latest
+
+    - name: Push to Docker Hub
+      run: |
+        echo ${{ secrets.DOCKERHUB_TOKEN }} | docker login -u ${{ secrets.DOCKERHUB_USERNAME }} --password-stdin
+        docker push ${{ secrets.DOCKERHUB_USERNAME }}/ml-api:${{ github.sha }}
+        docker push ${{ secrets.DOCKERHUB_USERNAME }}/ml-api:latest
+
+    - name: Deploy to Kubernetes
+      run: |
+        kubectl set image deployment/ml-api-deployment \
+          ml-api=${{ secrets.DOCKERHUB_USERNAME }}/ml-api:${{ github.sha }}
+        kubectl rollout status deployment/ml-api-deployment</pre>
+    </div>
+
+    <div class="callout tip">
+      <strong>💡 portfolio tip</strong>
+      This capstone is a strong portfolio project. The combination of ML serving + containerization + k8s + CI/CD + monitoring hits basically every checkbox for the Lockheed AI/ML Engineering role. Document it in a README with architecture diagram, and add it to GitHub.
+    </div>
+
+    <div style="margin-top:2rem; display:flex; gap:1rem; justify-content:center;">
+      <button onclick="showPage('pmp1')" style="background:transparent;color:var(--muted);border:1px solid var(--border);padding:10px 20px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">← Project 5</button>
+      <button onclick="showPage('home')" style="background:linear-gradient(135deg,var(--accent-purple),var(--accent-blue));color:white;border:none;padding:10px 24px;border-radius:8px;font-family:var(--mono);font-size:12px;cursor:pointer;">🎉 View Roadmap</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- end .main -->
+
+<script>
+  const pages = ['home','d1','d2','d3','d4','d5','dp1','dp2','k1','k2','k3','k4','k5','k6','kp1','kp2','pm1','pm2','pmp1','cap'];
+  const visited = new Set(JSON.parse(localStorage.getItem('visited') || '[]'));
+
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + id).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(n => {
+      if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'" + id + "'")) {
+        n.classList.add('active');
+      }
+    });
+    visited.add(id);
+    localStorage.setItem('visited', JSON.stringify([...visited]));
+    updateProgress();
+    window.scrollTo(0,0);
+    if (window.innerWidth <= 768) {
+      document.getElementById('sidebar').classList.remove('open');
+    }
+  }
+
+  function updateProgress() {
+    const modules = ['home','d1','d2','d3','d4','d5','dp1','dp2','k1','k2','k3','k4','k5','k6','kp1','kp2','pm1','pm2','pmp1','cap'];
+    const done = modules.filter(m => visited.has(m)).length;
+    const pct = Math.round((done / modules.length) * 100);
+    document.getElementById('global-progress').style.width = pct + '%';
+    document.getElementById('progress-label').textContent = done + ' / ' + modules.length + ' modules';
+  }
+
+  function toggleTask(el) {
+    el.classList.toggle('done');
+    el.textContent = el.classList.contains('done') ? '✓' : '';
+    const li = el.parentElement;
+    li.classList.toggle('done-text', el.classList.contains('done'));
+  }
+
+  function toggleMenu() {
+    document.getElementById('sidebar').classList.toggle('open');
+  }
+
+  function copyCode(btn) {
+    const pre = btn.closest('.code-block').querySelector('pre');
+    navigator.clipboard.writeText(pre.innerText).then(() => {
+      btn.textContent = 'copied!';
+      setTimeout(() => btn.textContent = 'copy', 2000);
+    });
+  }
+
+  updateProgress();
+</script>
+</body>
+</html>
